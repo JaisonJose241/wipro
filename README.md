@@ -12,7 +12,7 @@ source /opt/ros/jazzy/setup.bash
 ## 2. Create the workspace and clone this repository
 ```bash
 mkdir -p ~/wipro_ws/src
-git clone https://github.com/JaisonJose241/wipro.git ~/wipro_ws/src
+git clone https://github.com/JaisonJose241/wipro.git 
 cd ~/wipro_ws
 rosdep install --from-paths src --ignore-src -r -y
 ```

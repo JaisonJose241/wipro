@@ -1,31 +1,35 @@
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import IncludeLaunchDescription, AppendEnvironmentVariable
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    world = os.path.join(
-        get_package_share_directory('retail_bringup'), 'worlds', 'retail_world.sdf')
+    bringup = get_package_share_directory('retail_bringup')
+    world = os.path.join(bringup, 'worlds', 'retail_world.sdf')
+    bridge_cfg = os.path.join(bringup, 'config', 'camera_bridge.yaml')
 
-    # Gazebo + UR5e + controllers
+    # lets Gazebo resolve model://retail_bringup/meshes/d435.stl (D435 mesh with normals;
+    # the upstream d435.dae has no normals and renders white in Gazebo)
+    gz_resources = AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', os.path.dirname(bringup))
+
+    # Gazebo + UR5e + controllers, with our world
     ur_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(
-            get_package_share_directory('ur_simulation_gz'),
-            'launch', 'ur_sim_control.launch.py')),
+            get_package_share_directory('ur_simulation_gz'), 'launch', 'ur_sim_control.launch.py')),
         launch_arguments={
             'ur_type': 'ur5e',
             'world_file': world,
-            'launch_rviz': 'false',      
+            'launch_rviz': 'false',
         }.items(),
     )
 
     # MoveIt2 + RViz
     moveit = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(
-            get_package_share_directory('ur_moveit_config'),
-            'launch', 'ur_moveit.launch.py')),
+            get_package_share_directory('ur_moveit_config'), 'launch', 'ur_moveit.launch.py')),
         launch_arguments={
             'ur_type': 'ur5e',
             'use_sim_time': 'true',
@@ -33,4 +37,35 @@ def generate_launch_description():
         }.items(),
     )
 
-    return LaunchDescription([ur_sim, moveit])
+    # shelf, table, tote, floor, camera pole -> MoveIt planning scene
+    scene = Node(package='retail_scene', executable='scene_publisher', output='screen',
+                 parameters=[{'use_sim_time': True}])
+
+    # Gazebo camera topics -> ROS 2
+    camera_bridge = Node(
+        package='ros_gz_bridge', executable='parameter_bridge',
+        name='camera_bridge', output='screen',
+        parameters=[{'config_file': bridge_cfg, 'use_sim_time': True}],
+    )
+# <pose>-0.3 -0.30 0 0 0 0</pose>
+#  <pose>0 0 0.65 0 0.14 0.30</pose>
+    # base_link -> camera_link (same pose as the camera in the world file)
+    cam_tf = Node(
+        package='tf2_ros', executable='static_transform_publisher',
+        arguments=['--x', '-0.3', '--y', '-0.3', '--z', '0.65',
+                   '--yaw', '0.30', '--pitch', '0.14', '--roll', '0',
+                   '--frame-id', 'base_link', '--child-frame-id', 'camera_link'],
+        parameters=[{'use_sim_time': True}],
+    )
+
+    # camera_link (x forward) -> camera_optical_frame (z forward, x right, y down)
+    optical_tf = Node(
+        package='tf2_ros', executable='static_transform_publisher',
+        arguments=['--x', '0', '--y', '0', '--z', '0',
+                   '--yaw', '0', '--pitch', '0', '--roll', '0', #-1.5708',
+                   '--frame-id', 'camera_link', '--child-frame-id', 'camera_optical_frame'],
+        parameters=[{'use_sim_time': True}],
+    )
+
+    return LaunchDescription([gz_resources, ur_sim, moveit, scene,
+                              camera_bridge, cam_tf, optical_tf])
