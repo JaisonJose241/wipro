@@ -30,5 +30,5 @@ ros2 launch retail_bringup ur5e_world.launch.py   # UR5e in the custom world wit
 source ~/wipro_ws/install/setup.bash
 ros2 control list_controllers
 ```
-`joint_state_broadcaster` and `scaled_joint_trajectory_controller` should both be **active**.
-In RViz, drag the marker and click **Plan & Execute**; the arm should move in Gazebo.
+`joint_state_broadcaster` and `scaled_joint_trajectory_controller` should both be active.
+In RViz, drag the marker and click Plan & Execute; the arm should move in Gazebo.
