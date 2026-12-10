@@ -2,9 +2,9 @@
 ```bash
 sudo apt update
 sudo apt install -y ros-jazzy-desktop ros-jazzy-ros-gz ros-jazzy-ur \
-  ros-jazzy-ur-simulation-gz ros-jazzy-moveit \
+  ros-jazzy-ur-simulation-gz ros-jazzy-moveit ros-jazzy-ros2controlcli \
   python3-colcon-common-extensions python3-rosdep git
-sudo rosdep init || true
+sudo rosdep init 
 rosdep update
 source /opt/ros/jazzy/setup.bash
 ```
@@ -22,5 +22,13 @@ rosdep install --from-paths src --ignore-src -r -y
 cd ~/wipro_ws
 colcon build --symlink-install
 source install/setup.bash
-ros2 launch retail_bringup ur5e_world.launch.py # this is basic, should run #1st testd
+ros2 launch retail_bringup ur5e_world.launch.py   # UR5e in the custom world with MoveIt
 ```
+
+## 4. Verify (in a new terminal)
+```bash
+source ~/wipro_ws/install/setup.bash
+ros2 control list_controllers
+```
+`joint_state_broadcaster` and `scaled_joint_trajectory_controller` should both be **active**.
+In RViz, drag the marker and click **Plan & Execute**; the arm should move in Gazebo.
