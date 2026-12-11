@@ -2,6 +2,7 @@
     service  /detect_items  (retail_interfaces/srv/DetectItems)
     topic    /detected_items (visualization_msgs/MarkerArray)
     topic    /detections/image (annotated camera image, for debugging and the demo)
+    TF       item_<name> frames for each detected item
 
 Designed to be camera-agnostic (simulation or a real RealSense):
   * inputs are only standard ROS topics: colour image, depth image, camera_info, TF
@@ -13,7 +14,6 @@ Pipeline per request:
   YOLO box -> median depth over the box centre -> 3D point in the optical frame
   -> TF to base_link (front face of the item) -> item centre = face + depth/2 along +x
 """
-import math
 import os
 import threading
 
@@ -22,20 +22,18 @@ import rclpy
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from cv_bridge import CvBridge
-from geometry_msgs.msg import Vector3
+from geometry_msgs.msg import TransformStamped, Vector3
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import CameraInfo, Image
-from tf2_ros import Buffer, TransformListener
+from tf2_ros import Buffer, TransformBroadcaster, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
 from retail_interfaces.msg import DetectedItem
 from retail_interfaces.srv import DetectItems
 
-from geometry_msgs.msg import TransformStamped
-from tf2_ros import TransformBroadcaster
 
 
 class YoloDetector(Node):
@@ -62,10 +60,16 @@ class YoloDetector(Node):
                               'grasp_type': params[n].get('grasp_type', 'suction')}
                           for n in params['item_names']}
 
+        if self.device == 'cpu':
+            os.environ.setdefault('CUDA_VISIBLE_DEVICES', '')   # skip the slow, noisy GPU probe
         from ultralytics import YOLO                     # imported here so the node starts fast on errors
         self.model = YOLO(self.model_path)
         self.class_names = self.model.names              # {id: name}, from training
         self.get_logger().info(f'Loaded {self.model_path} with classes {self.class_names}')
+
+        # warm-up: run once on a blank image so the first real request is fast
+        self.model.predict(np.zeros((480, 848, 3), dtype=np.uint8), device=self.device, verbose=False)
+        self.get_logger().info('YOLO warm-up done')
 
         self.bridge = CvBridge()
         self.lock = threading.Lock()
