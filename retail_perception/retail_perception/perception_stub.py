@@ -37,8 +37,8 @@ class PerceptionStub(Node):
 
         self.srv = self.create_service(DetectItems, 'detect_items', self.on_detect)
         self.create_subscription(String, 'item_picked', self.on_picked, 10)
-        self.marker_pub = self.create_publisher(MarkerArray, 'detected_items', 10)
-        self.create_timer(1.0, self.publish_markers)
+        # self.marker_pub = self.create_publisher(MarkerArray, 'detected_items', 10)
+        # self.create_timer(1.0, self.publish_markers)
 
         self.get_logger().info(f'Perception stub ready with {len(self.items)} items: {names}')
 
@@ -82,40 +82,40 @@ class PerceptionStub(Node):
             self.get_logger().warn(f'item_picked: unknown item "{msg.data}"')
 
     # ---------- RViz markers ----------
-    def publish_markers(self):
-        arr = MarkerArray()
-        clear = Marker()
-        clear.action = Marker.DELETEALL
-        arr.markers.append(clear)
+    # def publish_markers(self):
+    #     arr = MarkerArray()
+    #     clear = Marker()
+    #     clear.action = Marker.DELETEALL
+    #     arr.markers.append(clear)
 
-        for i, (name, data) in enumerate(self.items.items()):
-            if name in self.picked:
-                continue
-            box = Marker()
-            box.header.frame_id = self.frame_id
-            box.header.stamp = self.get_clock().now().to_msg()
-            box.ns, box.id = 'items', i
-            box.type, box.action = Marker.CUBE, Marker.ADD
-            box.pose.position.x, box.pose.position.y, box.pose.position.z = data['position']
-            box.pose.orientation.w = 1.0
-            box.scale.x, box.scale.y, box.scale.z = data['size']
-            box.color.r, box.color.g, box.color.b, box.color.a = 1.0, 0.6, 0.0, 0.5
-            arr.markers.append(box)
+    #     for i, (name, data) in enumerate(self.items.items()):
+    #         if name in self.picked:
+    #             continue
+    #         box = Marker()
+    #         box.header.frame_id = self.frame_id
+    #         box.header.stamp = self.get_clock().now().to_msg()
+    #         box.ns, box.id = 'items', i
+    #         box.type, box.action = Marker.CUBE, Marker.ADD
+    #         box.pose.position.x, box.pose.position.y, box.pose.position.z = data['position']
+    #         box.pose.orientation.w = 1.0
+    #         box.scale.x, box.scale.y, box.scale.z = data['size']
+    #         box.color.r, box.color.g, box.color.b, box.color.a = 1.0, 0.6, 0.0, 0.5
+    #         arr.markers.append(box)
 
-            label = Marker()
-            label.header = box.header
-            label.ns, label.id = 'labels', i
-            label.type, label.action = Marker.TEXT_VIEW_FACING, Marker.ADD
-            label.pose.position.x = data['position'][0]
-            label.pose.position.y = data['position'][1]
-            label.pose.position.z = data['position'][2] + data['size'][2] / 2 + 0.03
-            label.pose.orientation.w = 1.0
-            label.scale.z = 0.025
-            label.color.r = label.color.g = label.color.b = label.color.a = 1.0
-            label.text = name
-            arr.markers.append(label)
+    #         label = Marker()
+    #         label.header = box.header
+    #         label.ns, label.id = 'labels', i
+    #         label.type, label.action = Marker.TEXT_VIEW_FACING, Marker.ADD
+    #         label.pose.position.x = data['position'][0]
+    #         label.pose.position.y = data['position'][1]
+    #         label.pose.position.z = data['position'][2] + data['size'][2] / 2 + 0.03
+    #         label.pose.orientation.w = 1.0
+    #         label.scale.z = 0.025
+    #         label.color.r = label.color.g = label.color.b = label.color.a = 1.0
+    #         label.text = name
+    #         arr.markers.append(label)
 
-        self.marker_pub.publish(arr)
+    #     self.marker_pub.publish(arr)
 
 
 def main():
