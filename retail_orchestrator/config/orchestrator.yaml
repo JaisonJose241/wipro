@@ -20,7 +20,7 @@ orchestrator:
 
     # ---- grasp geometry (metres) ----
     pregrasp_distance: 0.12    # stop this far in front of the item face
-    standoff: 0.05             # final gap between tool0 and the face (no gripper yet)
+    standoff: 0.067             # final gap between tool0 and the face (no gripper yet)
     retreat_distance: 0.12     # pull back this far after grasping
     min_height_above_item_base: 0.045   # keep the wrist above the shelf board for small items
     detect_timeout: 5.0                 # seconds to wait for /detect_items
@@ -31,3 +31,6 @@ orchestrator:
     cartesian_approach: true   # straight-line approach and retreat
     planning_attempts: 2
     planning_time: 10.0
+
+    item_names: [cereal_box, chips_packet, bottle, soda_can, medicine_box]
+    suction_settle_time: 0.5   # seconds to wait after attach or detach

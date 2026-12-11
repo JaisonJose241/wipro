@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<!--
+  UR5e (from ur_simulation_gz) plus a simple suction-cup end effector.
+  All xacro arguments are declared by the included ur_gz.urdf.xacro,
+  so ur_sim_control.launch.py can pass them to this file unchanged.
+  Added frames are suction_cup (the cup body, fixed to tool0)
+  and suction_tcp (the cup tip, the point that touches the item).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ur">
+
+  <!-- the standard simulated UR robot (arm, ros2_control, Gazebo plugin) -->
+  <xacro:include filename="$(find ur_simulation_gz)/urdf/ur_gz.urdf.xacro"/>
+
+  <!-- cup dimensions (metres) -->
+  <xacro:property name="cup_gap"     value="0.002"/>  <!-- small gap so MoveIt does not see cup/wrist contact -->
+  <xacro:property name="body_len"    value="0.050"/>
+  <xacro:property name="body_radius" value="0.020"/>
+  <xacro:property name="tip_len"     value="0.010"/>
+  <xacro:property name="tip_radius"  value="0.025"/>
+
+  <link name="suction_cup">
+    <!-- body (grey) -->
+    <visual>
+      <origin xyz="0 0 ${body_len/2}" rpy="0 0 0"/>
+      <geometry><cylinder radius="${body_radius}" length="${body_len}"/></geometry>
+      <material name="suction_grey"><color rgba="0.5 0.5 0.55 1"/></material>
+    </visual>
+    <!-- rubber tip (black) -->
+    <visual>
+      <origin xyz="0 0 ${body_len + tip_len/2}" rpy="0 0 0"/>
+      <geometry><cylinder radius="${tip_radius}" length="${tip_len}"/></geometry>
+      <material name="suction_black"><color rgba="0.05 0.05 0.05 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${(body_len + tip_len)/2}" rpy="0 0 0"/>
+      <geometry><cylinder radius="${tip_radius}" length="${body_len + tip_len}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 ${(body_len + tip_len)/2}" rpy="0 0 0"/>
+      <mass value="0.1"/>
+      <inertia ixx="0.00004" ixy="0" ixz="0" iyy="0.00004" iyz="0" izz="0.00002"/>
+    </inertial>
+  </link>
+
+  <joint name="suction_cup_joint" type="fixed">
+    <parent link="tool0"/>
+    <child link="suction_cup"/>
+    <origin xyz="0 0 ${cup_gap}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- tool centre point at the tip of the cup -->
+  <link name="suction_tcp"/>
+  <joint name="suction_tcp_joint" type="fixed">
+    <parent link="suction_cup"/>
+    <child link="suction_tcp"/>
+    <origin xyz="0 0 ${body_len + tip_len}" rpy="0 0 0"/>
+  </joint>
+
+    <!-- simulated suction, one detachable joint per item, attach and detach on command -->
+  <xacro:macro name="suction_attach" params="item">
+    <gazebo>
+      <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+        <parent_link>wrist_3_link</parent_link>
+        <child_model>${item}</child_model>
+        <child_link>link</child_link>
+        <attach_topic>/retail/${item}/attach</attach_topic>
+        <detach_topic>/retail/${item}/detach</detach_topic>
+        <suppress_child_warning>true</suppress_child_warning>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:suction_attach item="cereal_box"/>
+  <xacro:suction_attach item="chips_packet"/>
+  <xacro:suction_attach item="bottle"/>
+  <xacro:suction_attach item="soda_can"/>
+  <xacro:suction_attach item="medicine_box"/>
+
+</robot>

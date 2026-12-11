@@ -16,7 +16,7 @@ import rclpy
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
-from std_msgs.msg import String
+from std_msgs.msg import Empty, String
 
 from pymoveit2 import MoveIt2
 from retail_interfaces.msg import Order, OrderStatus
@@ -81,6 +81,16 @@ class Orchestrator(Node):
         # ---- order queue, processed by a worker thread ----
         self.orders = queue.Queue()
         self.busy = False
+
+        # ---- simulated suction (Gazebo DetachableJoint via ros_gz_bridge) ----
+        self.item_names = list(p('item_names', ['cereal_box', 'chips_packet', 'bottle',
+                                                 'soda_can', 'medicine_box']).value)
+        self.suction_settle = p('suction_settle_time', 0.5).value
+        self.home_on_start = p('home_on_start', True).value
+        self.attach_pubs = {n: self.create_publisher(Empty, f'/retail/{n}/attach', 10)
+                            for n in self.item_names}
+        self.detach_pubs = {n: self.create_publisher(Empty, f'/retail/{n}/detach', 10)
+                            for n in self.item_names}
 
         self.get_logger().info(
             f'Orchestrator ready (group={self.group_name}, ee={self.ee_link}, '
@@ -194,15 +204,17 @@ class Orchestrator(Node):
         if not self.go_to_pose(grasp, self.grasp_quat, cartesian=self.cartesian_approach,
                                label=f'{name} APPROACH'):
             return False, 'approach failed'
-        # TODO (gripper): suction ON here
+        self.suction_on(name)
         if not self.go_to_pose(retreat, self.grasp_quat, cartesian=self.cartesian_approach,
                                label=f'{name} RETREAT'):
+            self.suction_off(name)
             return False, 'retreat failed'
         if not self.go_above_tote():
             self.get_logger().warn('Direct path to tote failed; going via HOME')
             if not (self.go_home() and self.go_above_tote()):
+                self.suction_off(name)
                 return False, 'could not reach tote'
-        # TODO (gripper): suction OFF here
+        self.suction_off(name)
         self.picked_pub.publish(String(data=name))
         return True, ''
 
@@ -240,8 +252,12 @@ class Orchestrator(Node):
         self.publish_status(oid, state, completed=completed, failed=failed, message=msg)
 
     def worker(self):
-        """Runs in its own thread: optional motion test, then orders one by one."""
-        time.sleep(2.0)                     # let MoveIt connections come up
+        """Runs in its own thread: release items, go home, optional test, then orders."""
+        time.sleep(2.0)                     # let MoveIt and bridge connections come up
+        self.release_all()
+        if self.home_on_start:
+            self.get_logger().info('Startup: moving to HOME')
+            self.go_home()
         if self.run_motion_test:
             self.motion_test()
         while rclpy.ok():
@@ -257,6 +273,26 @@ class Orchestrator(Node):
                 self.publish_status(order.order_id, 'FAILED', message=f'internal error: {e}')
             finally:
                 self.busy = False
+
+    def suction_on(self, name):
+        if name in self.attach_pubs:
+            self.attach_pubs[name].publish(Empty())
+            self.get_logger().info(f'Suction ON  -> {name}')
+            time.sleep(self.suction_settle)
+
+    def suction_off(self, name):
+        if name in self.detach_pubs:
+            self.detach_pubs[name].publish(Empty())
+            self.get_logger().info(f'Suction OFF -> {name}')
+            time.sleep(self.suction_settle)
+
+    def release_all(self):
+        """Gazebo attaches every item when the robot spawns, so release them all at startup."""
+        for _ in range(3):                       # repeat in case the bridge connects late
+            for name in self.item_names:
+                self.detach_pubs[name].publish(Empty())
+            time.sleep(0.5)
+        self.get_logger().info('Startup: all items released')
 
 
 def main():

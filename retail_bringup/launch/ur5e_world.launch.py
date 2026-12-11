@@ -19,6 +19,8 @@ def generate_launch_description():
     # the upstream d435.dae has no normals and renders white in Gazebo)
     gz_resources = AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', os.path.dirname(bringup))
 
+
+    robot_xacro = os.path.join(bringup, 'urdf', 'ur5e_suction.urdf.xacro')
     # Gazebo + UR5e + controllers, with our world
     ur_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(
@@ -27,6 +29,7 @@ def generate_launch_description():
             'ur_type': 'ur5e',
             'world_file': world,
             'launch_rviz': 'false',
+            'description_file': robot_xacro,
         }.items(),
     )
 
@@ -98,5 +101,13 @@ def generate_launch_description():
     # start the orchestrator a little later, once Gazebo and MoveIt are up
     orchestrator_delayed = TimerAction(period=15.0, actions=[orchestrator])
 
+    gripper_bridge = Node(
+    package='ros_gz_bridge', executable='parameter_bridge',
+    name='gripper_bridge', output='screen',
+    parameters=[{'config_file': os.path.join(bringup, 'config', 'gripper_bridge.yaml'),
+                    'use_sim_time': True}],
+    )
+
     return LaunchDescription([gz_resources, perception_arg, ur_sim, moveit, scene,
-                              camera_bridge, cam_tf, optical_tf, perception_stub, orchestrator_delayed])
+                              camera_bridge, cam_tf, optical_tf, perception_stub, 
+                              gripper_bridge, orchestrator_delayed])
