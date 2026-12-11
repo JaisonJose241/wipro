@@ -80,7 +80,7 @@ class YoloDetector(Node):
         self.create_subscription(Image, self.depth_topic, self.on_depth, 5, callback_group=cb)
         self.create_subscription(CameraInfo, self.info_topic, self.on_info, 5, callback_group=cb)
         self.create_service(DetectItems, 'detect_items', self.on_detect, callback_group=cb)
-        self.marker_pub = self.create_publisher(MarkerArray, 'detected_items', 10)
+        # self.marker_pub = self.create_publisher(MarkerArray, 'detected_items', 10)
         self.image_pub = self.create_publisher(Image, 'detections/image', 2)
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -186,34 +186,34 @@ class YoloDetector(Node):
         response.success = len(missing) == 0
         response.message = 'all items found' if response.success else 'not found: ' + ', '.join(missing)
         self.get_logger().info(f'detect_items {wanted} -> {len(response.items)} found; {response.message}')
-        self.publish_markers(response.items)
+        # self.publish_markers(response.items)
         return response
 
-    def publish_markers(self, items):
-        arr = MarkerArray()
-        clear = Marker()
-        clear.action = Marker.DELETEALL
-        arr.markers.append(clear)
-        for i, it in enumerate(items):
-            m = Marker()
-            m.header.frame_id = self.base_frame
-            m.ns, m.id, m.type, m.action = 'yolo_items', i, Marker.CUBE, Marker.ADD
-            m.pose = it.pose.pose
-            m.scale.x, m.scale.y, m.scale.z = it.size.x, it.size.y, it.size.z
-            m.color.r, m.color.g, m.color.b, m.color.a = 0.0, 1.0, 0.3, 0.5
-            arr.markers.append(m)
-            t = Marker()
-            t.header.frame_id = self.base_frame
-            t.ns, t.id, t.type, t.action = 'yolo_labels', i, Marker.TEXT_VIEW_FACING, Marker.ADD
-            t.pose.position.x = it.pose.pose.position.x
-            t.pose.position.y = it.pose.pose.position.y
-            t.pose.position.z = it.pose.pose.position.z + it.size.z / 2 + 0.03
-            t.pose.orientation.w = 1.0
-            t.scale.z = 0.025
-            t.color.r = t.color.g = t.color.b = t.color.a = 1.0
-            t.text = f'{it.name} {it.confidence:.2f}'
-            arr.markers.append(t)
-        self.marker_pub.publish(arr)
+    # def publish_markers(self, items):
+    #     arr = MarkerArray()
+    #     clear = Marker()
+    #     clear.action = Marker.DELETEALL
+    #     arr.markers.append(clear)
+    #     for i, it in enumerate(items):
+    #         m = Marker()
+    #         m.header.frame_id = self.base_frame
+    #         m.ns, m.id, m.type, m.action = 'yolo_items', i, Marker.CUBE, Marker.ADD
+    #         m.pose = it.pose.pose
+    #         m.scale.x, m.scale.y, m.scale.z = it.size.x, it.size.y, it.size.z
+    #         m.color.r, m.color.g, m.color.b, m.color.a = 0.0, 1.0, 0.3, 0.5
+    #         arr.markers.append(m)
+    #         t = Marker()
+    #         t.header.frame_id = self.base_frame
+    #         t.ns, t.id, t.type, t.action = 'yolo_labels', i, Marker.TEXT_VIEW_FACING, Marker.ADD
+    #         t.pose.position.x = it.pose.pose.position.x
+    #         t.pose.position.y = it.pose.pose.position.y
+    #         t.pose.position.z = it.pose.pose.position.z + it.size.z / 2 + 0.03
+    #         t.pose.orientation.w = 1.0
+    #         t.scale.z = 0.025
+    #         t.color.r = t.color.g = t.color.b = t.color.a = 1.0
+    #         t.text = f'{it.name} {it.confidence:.2f}'
+    #         arr.markers.append(t)
+    #     self.marker_pub.publish(arr)
 
 
 def main():

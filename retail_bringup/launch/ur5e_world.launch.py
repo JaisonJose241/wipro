@@ -69,14 +69,14 @@ def generate_launch_description():
     optical_tf = Node(
         package='tf2_ros', executable='static_transform_publisher',
         arguments=['--x', '0', '--y', '0', '--z', '0',
-                   '--yaw', '0', '--pitch', '0', '--roll', '0', #-1.5708',
+                   '--yaw', '-1.5708', '--pitch', '0', '--roll', '-1.5708',
                    '--frame-id', 'camera_link', '--child-frame-id', 'camera_optical_frame'],
         parameters=[{'use_sim_time': True}],
     )
 
 
     perception_arg = DeclareLaunchArgument(
-    'perception', default_value='stub',
+    'perception', default_value='yolo',
     description='Which detector provides /detect_items: stub | color | yolo')
 
     stub_params = os.path.join(
