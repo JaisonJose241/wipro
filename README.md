@@ -1,3 +1,11 @@
+## Overview
+| Gazebo world | Camera frame with detections |
+|---|---|
+| ![Gazebo world](world.png) | ![Annotated camera frame](frame.png) |
+
+**Left:** the UR5e arm, a shelf of items, a tote on a table and the shelf camera on its pole.
+**Right:** the shelf camera's view, with each item boxed and labelled with its detection confidence.
+
 ## 1. Install dependencies
 ```bash
 sudo apt update
