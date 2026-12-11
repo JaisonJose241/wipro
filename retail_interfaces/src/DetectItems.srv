@@ -1,0 +1,5 @@
+string[] names           # items wanted, if empty return all visible items
+---
+bool success
+string message
+DetectedItem[] items
