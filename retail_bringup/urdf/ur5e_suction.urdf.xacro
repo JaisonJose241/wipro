@@ -9,7 +9,8 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ur">
 
   <!-- the standard simulated UR robot (arm, ros2_control, Gazebo plugin) -->
-  <xacro:include filename="$(find ur_simulation_gz)/urdf/ur_gz.urdf.xacro"/>
+  <!-- <xacro:include filename="$(find ur_simulation_gz)/urdf/ur_gz.urdf.xacro"/> -->
+  <xacro:include filename="$(find retail_bringup)/urdf/ur_gz_retail.urdf.xacro"/>
 
   <!-- cup dimensions (metres) -->
   <xacro:property name="cup_gap"     value="0.002"/>  <!-- small gap so MoveIt does not see cup/wrist contact -->

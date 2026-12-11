@@ -10,6 +10,13 @@ orchestrator:
     # ---- named poses ----
     # home: tucked pose, joint values in the same order as joint_names
     home_joints: [-0.0484, -3.0788, 2.1496, -2.2475, -1.4848, -0.0186]
+    # taught joint pose above the tote (arm order), used instead of the pose goal
+    use_tote_joints: true
+    above_tote_joints: [1.2771, -1.4819, 1.0242, -1.4101, -1.4070, -0.3753]
+
+    # optional in-between pose (shelf -> transport -> tote); teach it the same way if needed
+    use_transport_joints: false
+    transport_joints: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
     # above the tote (tote centre is at x=0.0, y=0.60; rim at z=0.42)
     above_tote_position: [0.0, 0.55, 0.60]
@@ -21,7 +28,7 @@ orchestrator:
     # ---- grasp geometry (metres) ----
     pregrasp_distance: 0.12    # stop this far in front of the item face
     standoff: 0.067             # final gap between tool0 and the face (no gripper yet)
-    retreat_distance: 0.12     # pull back this far after grasping
+    retreat_distance: 0.20     # pull back this far after grasping
     min_height_above_item_base: 0.045   # keep the wrist above the shelf board for small items
     detect_timeout: 5.0                 # seconds to wait for /detect_items
 
@@ -34,3 +41,5 @@ orchestrator:
 
     item_names: [gift, chips, soap, can, chocolate]
     suction_settle_time: 0.5   # seconds to wait after attach or detach
+
+    home_on_start: false

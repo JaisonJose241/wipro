@@ -1,6 +1,6 @@
 """Orchestrator: receives orders on /order and executes pick-and-place.
 
-Part A: motion helpers on top of pymoveit2 (go_home, go_to_pose, go_above_tote).
+Part A: motion helpers on top of pymoveit2 (go_home, go_joints, go_to_pose, go_above_tote).
 Part B: order handling
     /order (Order) -> for each item: detect -> pre-grasp -> approach -> retreat
     -> above tote -> /item_picked ; progress on /order_status (OrderStatus).
@@ -38,6 +38,10 @@ class Orchestrator(Node):
         self.home_joints = list(p('home_joints', [0.0, -1.57, 1.57, -1.57, -1.57, 0.0]).value)
         self.tote_pos = list(p('above_tote_position', [0.0, 0.55, 0.60]).value)
         self.tote_quat = list(p('above_tote_orientation', [1.0, 0.0, 0.0, 0.0]).value)
+        self.use_tote_joints = p('use_tote_joints', False).value
+        self.above_tote_joints = list(p('above_tote_joints', [0.0] * 6).value)
+        self.use_transport_joints = p('use_transport_joints', False).value
+        self.transport_joints = list(p('transport_joints', [0.0] * 6).value)
         self.grasp_quat = list(p('grasp_orientation', [0.0, 0.7071, 0.0, 0.7071]).value)
         self.pregrasp_distance = p('pregrasp_distance', 0.12).value
         self.standoff = p('standoff', 0.05).value
@@ -129,7 +133,21 @@ class Orchestrator(Node):
             self.get_logger().warn(f'{label}: attempt {attempt} failed, retrying')
         return False
 
+    def go_joints(self, joints, label, retries=2):
+        """Joint-space goal: fixed final configuration, so the motion is short and repeatable."""
+        self.get_logger().info(f'Moving to {label} (joint goal)')
+        for attempt in range(1, retries + 2):
+            self.moveit2.move_to_configuration(list(joints))
+            if self._wait(label if attempt == 1 else f'{label} (attempt {attempt})'):
+                return True
+            self.get_logger().warn(f'{label}: attempt {attempt} failed, retrying')
+        return False
+
     def go_above_tote(self):
+        if self.use_transport_joints and not self.go_joints(self.transport_joints, 'TRANSPORT'):
+            return False
+        if self.use_tote_joints:
+            return self.go_joints(self.above_tote_joints, 'ABOVE_TOTE')
         return self.go_to_pose(self.tote_pos, self.tote_quat, label='ABOVE_TOTE')
 
     def motion_test(self):

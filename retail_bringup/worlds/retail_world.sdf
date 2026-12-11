@@ -139,7 +139,7 @@
 
     <!-- ITEMS (YCB scanned objects, real sizes). Level 1 surface z=0.22, level 2 surface z=0.57 -->
     <!-- gift (cracker) -->
-    <model name="gift">
+    <model name="chips">
       <pose>0.52 0.18 0.328 0 0 0</pose>
       <link name="link">
         <inertial><mass>0.4</mass>
@@ -155,7 +155,7 @@
     </model>
 
     <!-- chips (chips) -->
-    <model name="chips">
+    <model name="gift">
       <pose>0.52 -0.18 0.342 0 0 0</pose>
       <link name="link">
         <inertial><mass>0.2</mass>
