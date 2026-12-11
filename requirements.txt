@@ -1,0 +1,3 @@
+ultralytics
+numpy<2
+setuptools<80

@@ -9,12 +9,19 @@ rosdep update
 source /opt/ros/jazzy/setup.bash
 ```
 
+Ollama (local LLM for text orders; optional, a keyword fallback is used without it):
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull qwen2.5:1.5b
+```
+
 ## 2. Create the workspace and clone this repository
 ```bash
 mkdir -p ~/wipro_ws/src
 git clone https://github.com/JaisonJose241/wipro.git ~/wipro_ws/src
 cd ~/wipro_ws
 rosdep install --from-paths src --ignore-src -r -y
+pip install --break-system-packages -r src/requirements.txt
 ```
 
 ## 3. Build and run
@@ -22,9 +29,8 @@ rosdep install --from-paths src --ignore-src -r -y
 cd ~/wipro_ws
 colcon build --symlink-install
 source install/setup.bash
-ros2 launch retail_bringup ur5e_world.launch.py   #
+ros2 launch retail_bringup ur5e_world.launch.py
 ```
-Optional launch argument: `perception:=stub` (default) selects the item detector.
 
 ## 4. Verify (in a new terminal)
 ```bash
@@ -33,9 +39,19 @@ ros2 control list_controllers
 ros2 service call /detect_items retail_interfaces/srv/DetectItems "{names: ['gift']}"
 ```
 - `joint_state_broadcaster` and `scaled_joint_trajectory_controller` should both be active.
-- The service call should return the cereal box pose (`success: true`).
+- The service call should return the gift pose (`success: true`).
 - In RViz, drag the marker and click Plan & Execute; the arm should move in Gazebo.
 
+## 5. Send an order (in a new terminal)
+```bash
+source ~/wipro_ws/install/setup.bash
+ros2 topic pub --once /order retail_interfaces/msg/Order "{order_id: 1, items: ['gift', 'can'], text: ''}"
+ros2 topic pub --once /order_text std_msgs/msg/String "{data: 'I want a soap'}"
+ros2 topic echo /order_status
+```
+Items: `can`, `chips`, `chocolate`, `gift`, `soap`.
+
 ## Credits
-- pymoveit2 by Andrej with commit ID: `9359b833671efacb9c84b880a729842c78f2a703`.
-- Camera mesh: Intel RealSense D435 model from realsense-ros.
+- pymoveit2 by Andrej Orsula (BSD-3-Clause), commit `9359b833671efacb9c84b880a729842c78f2a703`.
+- Camera mesh: Intel RealSense D435 model from realsense-ros (Apache 2.0).
+- Item meshes: YCB object set (Google 16k scans).
