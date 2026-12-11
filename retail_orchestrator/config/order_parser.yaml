@@ -1,0 +1,26 @@
+order_parser:
+  ros__parameters:
+    use_llm: true
+    llm_base_url: http://localhost:11434/v1     # Ollama (OpenAI-compatible); env LLM_BASE_URL overrides
+    llm_model: qwen2.5:1.5b                      # env LLM_MODEL overrides
+    llm_timeout: 60.0
+    first_order_id: 1000
+
+    item_names: [can, chips, chocolate, gift, soap]
+
+    # descriptions are given to the LLM; keywords are the fallback when no LLM is available
+    can:
+      description: tomato soup can (canned food, soup, savoury meal)
+      keywords: [can, soup, tin, tomato, food, meal, dinner, lunch, savoury]
+    chips:
+      description: tube of potato chips (salty snack)
+      keywords: [chips, crisps, snack, salty, pringles, potato]
+    chocolate:
+      description: chocolate pudding box (dessert, sweet treat)
+      keywords: [chocolate, pudding, dessert, sweet, treat]
+    gift:
+      description: cracker box (cheese crackers, snack, can be given as a gift)
+      keywords: [gift, cracker, crackers, cheese, biscuit, biscuits, present]
+    soap:
+      description: yellow squeeze bottle (soap or sauce bottle, cleaning or condiment)
+      keywords: [soap, wash, clean, cleaning, bottle, sauce, mustard, condiment]

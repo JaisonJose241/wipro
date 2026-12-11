@@ -28,6 +28,7 @@ setup(
     entry_points={
         'console_scripts': [
             'orchestrator = retail_orchestrator.orchestrator:main',
+            'order_parser = retail_orchestrator.order_parser:main',
         ],
     },
 )

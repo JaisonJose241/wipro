@@ -115,6 +115,15 @@ def generate_launch_description():
         condition=IfCondition(EqualsSubstitution(LaunchConfiguration('perception'), 'yolo')),
     )
 
+    order_parser = Node(
+        package='retail_orchestrator', executable='order_parser',
+        name='order_parser', output='screen',
+        parameters=[os.path.join(get_package_share_directory('retail_orchestrator'),
+                                 'config', 'order_parser.yaml'),
+                    {'use_sim_time': True}],
+    )
+
     return LaunchDescription([gz_resources, perception_arg, ur_sim, moveit, scene,
                               camera_bridge, cam_tf, optical_tf, perception_stub, 
+                              order_parser,
                               yolo_detector, gripper_bridge, orchestrator_delayed])
