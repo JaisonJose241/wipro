@@ -48,6 +48,7 @@ source ~/wipro_ws/install/setup.bash
 ros2 topic pub --once /order retail_interfaces/msg/Order "{order_id: 1, items: ['gift', 'can'], text: ''}"
 ros2 topic pub --once /order_text std_msgs/msg/String "{data: 'I want a soap'}"
 ros2 topic echo /order_status
+ros2 topic echo /order
 ```
 Items: `can`, `chips`, `chocolate`, `gift`, `soap`.
 
