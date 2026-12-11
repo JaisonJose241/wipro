@@ -22,8 +22,12 @@ orchestrator:
     pregrasp_distance: 0.12    # stop this far in front of the item face
     standoff: 0.05             # final gap between tool0 and the face (no gripper yet)
     retreat_distance: 0.12     # pull back this far after grasping
+    min_height_above_item_base: 0.045   # keep the wrist above the shelf board for small items
+    detect_timeout: 5.0                 # seconds to wait for /detect_items
 
     # ---- motion ----
     velocity_scaling: 0.3
     acceleration_scaling: 0.3
     cartesian_approach: true   # straight-line approach and retreat
+    planning_attempts: 2
+    planning_time: 10.0
