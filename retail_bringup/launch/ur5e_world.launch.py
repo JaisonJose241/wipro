@@ -108,6 +108,13 @@ def generate_launch_description():
                     'use_sim_time': True}],
     )
 
+    yolo_detector = Node(
+        package='retail_perception', executable='yolo_detector',
+        name='yolo_detector', output='screen',
+        parameters=[{'use_sim_time': True, 'conf_threshold': 0.4}],
+        condition=IfCondition(EqualsSubstitution(LaunchConfiguration('perception'), 'yolo')),
+    )
+
     return LaunchDescription([gz_resources, perception_arg, ur_sim, moveit, scene,
                               camera_bridge, cam_tf, optical_tf, perception_stub, 
-                              gripper_bridge, orchestrator_delayed])
+                              yolo_detector, gripper_bridge, orchestrator_delayed])

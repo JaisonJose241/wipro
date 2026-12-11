@@ -30,7 +30,7 @@ Optional launch argument: `perception:=stub` (default) selects the item detector
 ```bash
 source ~/wipro_ws/install/setup.bash
 ros2 control list_controllers
-ros2 service call /detect_items retail_interfaces/srv/DetectItems "{names: ['cereal_box']}"
+ros2 service call /detect_items retail_interfaces/srv/DetectItems "{names: ['gift']}"
 ```
 - `joint_state_broadcaster` and `scaled_joint_trajectory_controller` should both be active.
 - The service call should return the cereal box pose (`success: true`).

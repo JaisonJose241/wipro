@@ -32,5 +32,5 @@ orchestrator:
     planning_attempts: 2
     planning_time: 10.0
 
-    item_names: [cereal_box, chips_packet, bottle, soda_can, medicine_box]
+    item_names: [gift, chips, soap, can, chocolate]
     suction_settle_time: 0.5   # seconds to wait after attach or detach

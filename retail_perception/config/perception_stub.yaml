@@ -3,27 +3,27 @@ perception_stub:
     frame_id: base_link
     noise_std: 0.0
 
-    item_names: [cereal_box, chips_packet, bottle, soda_can, medicine_box]
+    item_names: [gift, chips, soap, can, chocolate]
 
     # Ground truth from retail_world.sdf (YCB scanned objects, real sizes)
     # position = item centre in base_link, size = [x depth, y width, z height]
-    cereal_box:
+    gift:
       position: [0.52, 0.18, 0.328]
       size: [0.072, 0.164, 0.213]
       grasp_type: suction
-    chips_packet:
+    chips:
       position: [0.52, -0.18, 0.342]
       size: [0.086, 0.086, 0.241]
       grasp_type: suction
-    bottle:
+    soap:
       position: [0.52, 0.22, 0.666]
       size: [0.097, 0.067, 0.191]
       grasp_type: suction
-    soda_can:
+    can:
       position: [0.52, 0.0, 0.622]
       size: [0.068, 0.068, 0.102]
       grasp_type: suction
-    medicine_box:
+    chocolate:
       position: [0.52, -0.22, 0.640]
       size: [0.039, 0.129, 0.138]
       grasp_type: suction

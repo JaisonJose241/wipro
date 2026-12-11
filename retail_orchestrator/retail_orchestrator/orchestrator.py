@@ -83,8 +83,8 @@ class Orchestrator(Node):
         self.busy = False
 
         # ---- simulated suction (Gazebo DetachableJoint via ros_gz_bridge) ----
-        self.item_names = list(p('item_names', ['cereal_box', 'chips_packet', 'bottle',
-                                                 'soda_can', 'medicine_box']).value)
+        self.item_names = list(p('item_names', ['gift', 'chips', 'soap',
+                                                 'can', 'chocolate']).value)
         self.suction_settle = p('suction_settle_time', 0.5).value
         self.home_on_start = p('home_on_start', True).value
         self.attach_pubs = {n: self.create_publisher(Empty, f'/retail/{n}/attach', 10)

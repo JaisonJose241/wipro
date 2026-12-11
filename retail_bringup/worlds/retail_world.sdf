@@ -138,8 +138,8 @@
 
 
     <!-- ITEMS (YCB scanned objects, real sizes). Level 1 surface z=0.22, level 2 surface z=0.57 -->
-    <!-- cereal_box (cracker) -->
-    <model name="cereal_box">
+    <!-- gift (cracker) -->
+    <model name="gift">
       <pose>0.52 0.18 0.328 0 0 0</pose>
       <link name="link">
         <inertial><mass>0.4</mass>
@@ -154,8 +154,8 @@
       </link>
     </model>
 
-    <!-- chips_packet (chips) -->
-    <model name="chips_packet">
+    <!-- chips (chips) -->
+    <model name="chips">
       <pose>0.52 -0.18 0.342 0 0 0</pose>
       <link name="link">
         <inertial><mass>0.2</mass>
@@ -171,8 +171,8 @@
       </link>
     </model>
 
-    <!-- bottle (mustard) -->
-    <model name="bottle">
+    <!-- soap (mustard) -->
+    <model name="soap">
       <pose>0.52 0.22 0.666 0 0 0</pose>
       <link name="link">
         <inertial><mass>0.6</mass>
@@ -187,8 +187,8 @@
       </link>
     </model>
 
-    <!-- soda_can (tomato_soup) -->
-    <model name="soda_can">
+    <!-- can (tomato_soup) -->
+    <model name="can">
       <pose>0.52 0.0 0.622 0 0 0</pose>
       <link name="link">
         <inertial><mass>0.35</mass>
@@ -203,8 +203,8 @@
       </link>
     </model>
 
-    <!-- medicine_box (pudding) -->
-    <model name="medicine_box">
+    <!-- chocolate (pudding) -->
+    <model name="chocolate">
       <pose>0.52 -0.22 0.640 0 0 0</pose>
       <link name="link">
         <inertial><mass>0.19</mass>

@@ -15,7 +15,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 from retail_interfaces.msg import DetectedItem
 from retail_interfaces.srv import DetectItems
 
-DEFAULT_ITEMS = ['cereal_box', 'chips_packet', 'bottle', 'soda_can', 'medicine_box']
+DEFAULT_ITEMS = ['gift', 'chips', 'soap', 'can', 'chocolate']
 
 
 class PerceptionStub(Node):

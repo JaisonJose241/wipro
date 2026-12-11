@@ -70,10 +70,10 @@
     </gazebo>
   </xacro:macro>
 
-  <xacro:suction_attach item="cereal_box"/>
-  <xacro:suction_attach item="chips_packet"/>
-  <xacro:suction_attach item="bottle"/>
-  <xacro:suction_attach item="soda_can"/>
-  <xacro:suction_attach item="medicine_box"/>
+  <xacro:suction_attach item="gift"/>
+  <xacro:suction_attach item="chips"/>
+  <xacro:suction_attach item="soap"/>
+  <xacro:suction_attach item="can"/>
+  <xacro:suction_attach item="chocolate"/>
 
 </robot>
