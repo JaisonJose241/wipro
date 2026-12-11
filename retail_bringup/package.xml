@@ -19,6 +19,7 @@
   <exec_depend>ros_gz_bridge</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>retail_perception</exec_depend>
+  <exec_depend>retail_orchestrator</exec_depend>
   <!-- <exec_depend>realsense2_description</exec_depend> -->
 
   <export>

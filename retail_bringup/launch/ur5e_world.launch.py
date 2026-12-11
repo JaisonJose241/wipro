@@ -7,6 +7,7 @@ from launch_ros.actions import Node
 from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration, EqualsSubstitution
+from launch.actions import TimerAction
 
 
 def generate_launch_description():
@@ -85,5 +86,17 @@ def generate_launch_description():
         condition=IfCondition(EqualsSubstitution(LaunchConfiguration('perception'), 'stub')),
     )
 
+    orchestrator_params = os.path.join(
+        get_package_share_directory('retail_orchestrator'), 'config', 'orchestrator.yaml')
+
+    orchestrator = Node(
+        package='retail_orchestrator', executable='orchestrator',
+        name='orchestrator', output='screen',
+        parameters=[orchestrator_params, {'use_sim_time': True}],
+    )
+
+    # start the orchestrator a little later, once Gazebo and MoveIt are up
+    orchestrator_delayed = TimerAction(period=15.0, actions=[orchestrator])
+
     return LaunchDescription([gz_resources, perception_arg, ur_sim, moveit, scene,
-                              camera_bridge, cam_tf, optical_tf, perception_stub])
+                              camera_bridge, cam_tf, optical_tf, perception_stub, orchestrator_delayed])
