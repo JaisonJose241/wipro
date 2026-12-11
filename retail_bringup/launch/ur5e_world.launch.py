@@ -4,6 +4,9 @@ from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription, AppendEnvironmentVariable
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
+from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration, EqualsSubstitution
 
 
 def generate_launch_description():
@@ -67,5 +70,20 @@ def generate_launch_description():
         parameters=[{'use_sim_time': True}],
     )
 
-    return LaunchDescription([gz_resources, ur_sim, moveit, scene,
-                              camera_bridge, cam_tf, optical_tf])
+
+    perception_arg = DeclareLaunchArgument(
+    'perception', default_value='stub',
+    description='Which detector provides /detect_items: stub | color | yolo')
+
+    stub_params = os.path.join(
+        get_package_share_directory('retail_perception'), 'config', 'perception_stub.yaml')
+
+    perception_stub = Node(
+        package='retail_perception', executable='perception_stub',
+        name='perception_stub', output='screen',
+        parameters=[stub_params, {'use_sim_time': True}],
+        condition=IfCondition(EqualsSubstitution(LaunchConfiguration('perception'), 'stub')),
+    )
+
+    return LaunchDescription([gz_resources, perception_arg, ur_sim, moveit, scene,
+                              camera_bridge, cam_tf, optical_tf, perception_stub])
