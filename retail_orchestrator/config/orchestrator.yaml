@@ -1,0 +1,29 @@
+orchestrator:
+  ros__parameters:
+    # ---- MoveIt / robot ----
+    group_name: ur_manipulator
+    base_link: base_link
+    end_effector_link: tool0
+    joint_names: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint,
+                  wrist_1_joint, wrist_2_joint, wrist_3_joint]
+
+    # ---- named poses ----
+    # home: tucked pose, joint values in the same order as joint_names
+    home_joints: [-0.0484, -3.0788, 2.1496, -2.2475, -1.4848, -0.0186]
+
+    # above the tote (tote centre is at x=0.0, y=0.60; rim at z=0.42)
+    above_tote_position: [0.0, 0.55, 0.60]
+    above_tote_orientation: [1.0, 0.0, 0.0, 0.0]      # x, y, z, w: tool pointing down
+
+    # grasp: tool0 z-axis pointing into the shelf (+x)
+    grasp_orientation: [0.0, 0.7071, 0.0, 0.7071]     # x, y, z, w
+
+    # ---- grasp geometry (metres) ----
+    pregrasp_distance: 0.12    # stop this far in front of the item face
+    standoff: 0.05             # final gap between tool0 and the face (no gripper yet)
+    retreat_distance: 0.12     # pull back this far after grasping
+
+    # ---- motion ----
+    velocity_scaling: 0.3
+    acceleration_scaling: 0.3
+    cartesian_approach: true   # straight-line approach and retreat

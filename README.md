@@ -1,7 +1,7 @@
 ## 1. Install dependencies
 ```bash
 sudo apt update
-sudo apt install -y ros-jazzy-desktop ros-jazzy-ros-gz ros-jazzy-ur \
+sudo apt install -y ros-jazzy-desktop ros-jazzy-ros-gz ros-jazzy-py-trees ros-jazzy-ur \
   ros-jazzy-ur-simulation-gz ros-jazzy-moveit ros-jazzy-ros2controlcli \
   python3-colcon-common-extensions python3-rosdep git
 sudo rosdep init || true
