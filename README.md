@@ -26,7 +26,10 @@ ollama pull qwen2.5:1.5b
 ## 2. Create the workspace and clone this repository
 ```bash
 mkdir -p ~/wipro_ws/src
-git clone -b backup1 https://github.com/JaisonJose241/wipro.git ~/wipro_ws/src
+# for camera outside arm, use (earlier submission and looks same as image):
+# git clone -b backup1 https://github.com/JaisonJose241/wipro.git ~/wipro_ws/src
+# for on wrist camera use (latest, image might differ, as I am using now on wrist realsense):
+git clone https://github.com/JaisonJose241/wipro.git ~/wipro_ws/src 
 cd ~/wipro_ws
 rosdep install --from-paths src --ignore-src -r -y
 pip install --break-system-packages -r src/requirements.txt
@@ -52,9 +55,10 @@ ros2 service call /detect_items retail_interfaces/srv/DetectItems "{names: ['gif
 
 ## 5. Send an order (in a new terminal)
 ```bash
+# wait for already detached messgaes in the other terminal
 source ~/wipro_ws/install/setup.bash
-ros2 topic pub --once /order retail_interfaces/msg/Order "{order_id: 1, items: ['gift', 'can'], text: ''}"
-ros2 topic pub --once /order_text std_msgs/msg/String "{data: 'I want a soap'}"
+ros2 topic pub --once /order retail_interfaces/msg/Order "{order_id: 1, items: ['can'], text: ''}"
+ros2 topic pub --once /order_text std_msgs/msg/String "{data: 'I want a gift'}"
 ros2 topic echo /order_status
 ros2 topic echo /order
 ```
