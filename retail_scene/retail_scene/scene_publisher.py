@@ -30,7 +30,7 @@ BOXES = {
     'tote_wall_ny':     ((0.000, 0.455, 0.360), (0.36, 0.01, 0.12)),
     # floor, slightly below z=0 so it does not touch the robot base
     'floor':            ((0.00,  0.00, -0.02), (2.00, 2.00, 0.02)),
-    'camera_pole':      ((-0.3, -0.3, 0.33), (0.05, 0.05, 0.66)),
+    # 'camera_pole':      ((-0.3, 0.77, 0.33), (0.05, 0.05, 0.66)),
 }
 
 

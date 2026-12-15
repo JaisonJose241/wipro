@@ -8,12 +8,12 @@ perception_stub:
     # Ground truth from retail_world.sdf (YCB scanned objects, real sizes)
     # position = item centre in base_link, size = [x depth, y width, z height]
     gift:
-      position: [0.52, 0.18, 0.328]
-      size: [0.072, 0.164, 0.213]
-      grasp_type: suction
-    chips:
       position: [0.52, -0.18, 0.342]
       size: [0.086, 0.086, 0.241]
+      grasp_type: suction
+    chips:
+      position: [0.52, 0.18, 0.328]
+      size: [0.072, 0.164, 0.213]
       grasp_type: suction
     soap:
       position: [0.52, 0.22, 0.666]
@@ -25,5 +25,5 @@ perception_stub:
       grasp_type: suction
     chocolate:
       position: [0.52, -0.22, 0.640]
-      size: [0.039, 0.129, 0.138]
+      size: [0.039, 0.10, 0.090]
       grasp_type: suction

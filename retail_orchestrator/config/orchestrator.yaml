@@ -9,7 +9,7 @@ orchestrator:
 
     # ---- named poses ----
     # home: tucked pose, joint values in the same order as joint_names
-    home_joints: [-0.0484, -3.0788, 2.1496, -2.2475, -1.4848, -0.0186]
+    home_joints: [-0.0791, -3.1892, 1.7295, -1.4778, -1.6353, 1.5551]
     # taught joint pose above the tote (arm order), used instead of the pose goal
     use_tote_joints: true
     above_tote_joints: [1.2771, -1.4819, 1.0242, -1.4101, -1.4070, -0.3753]
@@ -17,6 +17,10 @@ orchestrator:
     # optional in-between pose (shelf -> transport -> tote); teach it the same way if needed
     use_transport_joints: false
     transport_joints: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    # taught pre-grasp for items on the upper rack (arm order, same as joint_names)
+    upper_rack_min_z: 0.56     # item centre z above this (middle board) = upper rack
+    upper_pregrasp_joints: [-0.0909, -2.2503, 2.1939, -3.1204, -1.4424, -0.0172]
 
     # above the tote (tote centre is at x=0.0, y=0.60; rim at z=0.42)
     above_tote_position: [0.0, 0.55, 0.60]
@@ -28,7 +32,7 @@ orchestrator:
     # ---- grasp geometry (metres) ----
     pregrasp_distance: 0.12    # stop this far in front of the item face
     standoff: 0.067             # final gap between tool0 and the face (no gripper yet)
-    retreat_distance: 0.20     # pull back this far after grasping
+    retreat_distance: 0.4 #0.25     # pull back this far after grasping
     min_height_above_item_base: 0.045   # keep the wrist above the shelf board for small items
     detect_timeout: 5.0                 # seconds to wait for /detect_items
 
@@ -36,10 +40,20 @@ orchestrator:
     velocity_scaling: 0.3
     acceleration_scaling: 0.3
     cartesian_approach: true   # straight-line approach and retreat
-    planning_attempts: 2
-    planning_time: 10.0
+    planning_attempts: 5
+    planning_time: 5.0
 
     item_names: [gift, chips, soap, can, chocolate]
     suction_settle_time: 0.5   # seconds to wait after attach or detach
 
     home_on_start: false
+    # ---- MoveIt Servo (go_to_pose_servo; launch with servo:=true) ----
+    servo_node: /servo_node
+    trajectory_controller: scaled_joint_trajectory_controller   # active for normal planning
+    servo_controller: forward_position_controller               # active while servoing
+    servo_linear_gain: 1.5          # (m/s) per metre of distance to goal
+    servo_max_linear_speed: 0.10    # m/s
+    servo_min_linear_speed: 0.01    # m/s, keeps it moving near the goal
+    servo_position_tolerance: 0.005 # m, stop when this close
+    servo_rate: 50.0                # Hz, twist publish rate (servo times out after 0.1 s)
+    servo_timeout: 20.0             # s per attempt

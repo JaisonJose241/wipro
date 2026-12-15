@@ -41,6 +41,7 @@ def generate_launch_description():
             'ur_type': 'ur5e',
             'use_sim_time': 'true',
             'launch_rviz': 'true',
+            'launch_servo': LaunchConfiguration('servo'),
         }.items(),
     )
 
@@ -59,8 +60,8 @@ def generate_launch_description():
     # base_link -> camera_link (same pose as the camera in the world file)
     cam_tf = Node(
         package='tf2_ros', executable='static_transform_publisher',
-        arguments=['--x', '-0.3', '--y', '-0.3', '--z', '0.65',
-                   '--yaw', '0.30', '--pitch', '0.14', '--roll', '0',
+        arguments=['--x', '-0.3', '--y', '0.77', '--z', '0.65',
+                   '--yaw', '-0.74', '--pitch', '0.14', '--roll', '0',
                    '--frame-id', 'base_link', '--child-frame-id', 'camera_link'],
         parameters=[{'use_sim_time': True}],
     )
@@ -79,6 +80,9 @@ def generate_launch_description():
     'perception', default_value='yolo',
     description='Which detector provides /detect_items: stub | color | yolo')
 
+    servo_arg = DeclareLaunchArgument('servo', default_value='false',
+                                description='Launch MoveIt Servo')
+
     stub_params = os.path.join(
         get_package_share_directory('retail_perception'), 'config', 'perception_stub.yaml')
 
@@ -87,6 +91,14 @@ def generate_launch_description():
         name='perception_stub', output='screen',
         parameters=[stub_params, {'use_sim_time': True}],
         condition=IfCondition(EqualsSubstitution(LaunchConfiguration('perception'), 'stub')),
+    )
+
+    # load forward_position_controller (inactive) so go_to_pose_servo can switch to it
+    servo_controller_spawner = Node(
+        package='controller_manager', executable='spawner',
+        arguments=['forward_position_controller', '-c', '/controller_manager',
+                   '--inactive', '--controller-manager-timeout', '60'],
+        condition=IfCondition(LaunchConfiguration('servo')),
     )
 
     orchestrator_params = os.path.join(
@@ -123,7 +135,8 @@ def generate_launch_description():
                     {'use_sim_time': True}],
     )
 
-    return LaunchDescription([gz_resources, perception_arg, ur_sim, moveit, scene,
-                              camera_bridge, cam_tf, optical_tf, perception_stub, 
+    return LaunchDescription([gz_resources, perception_arg, servo_arg, ur_sim, moveit, scene,
+                              camera_bridge, perception_stub, 
                               order_parser,
-                              yolo_detector, gripper_bridge, orchestrator_delayed])
+                              yolo_detector, gripper_bridge, servo_controller_spawner,
+                              orchestrator_delayed])

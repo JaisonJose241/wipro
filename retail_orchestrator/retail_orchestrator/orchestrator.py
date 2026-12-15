@@ -8,6 +8,7 @@ Part B: order handling
 Orders are processed one at a time in a worker thread. ROS callbacks run on a
 multi-threaded executor in the background, so blocking motion calls are safe.
 """
+import math
 import queue
 import threading
 import time
@@ -16,7 +17,9 @@ import rclpy
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
+from builtin_interfaces.msg import Duration
 from std_msgs.msg import Empty, String
+from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 from pymoveit2 import MoveIt2
 from retail_interfaces.msg import Order, OrderStatus
@@ -42,11 +45,13 @@ class Orchestrator(Node):
         self.above_tote_joints = list(p('above_tote_joints', [0.0] * 6).value)
         self.use_transport_joints = p('use_transport_joints', False).value
         self.transport_joints = list(p('transport_joints', [0.0] * 6).value)
+        self.upper_rack_min_z = p('upper_rack_min_z', 0.56).value
+        self.upper_pregrasp_joints = list(p('upper_pregrasp_joints', [0.0] * 6).value)
         self.grasp_quat = list(p('grasp_orientation', [0.0, 0.7071, 0.0, 0.7071]).value)
         self.pregrasp_distance = p('pregrasp_distance', 0.12).value
         self.standoff = p('standoff', 0.05).value
         self.retreat_distance = p('retreat_distance', 0.12).value
-        self.min_height_above_item_base = p('min_height_above_item_base', 0.045).value
+        self.min_height_above_item_base = p('min_height_above_item_base', 0.05).value
         self.cartesian_approach = p('cartesian_approach', True).value
         self.detect_timeout = p('detect_timeout', 5.0).value
         self.run_motion_test = p('run_motion_test', False).value
@@ -117,7 +122,7 @@ class Orchestrator(Node):
         self.moveit2.move_to_configuration(self.home_joints)
         return self._wait('HOME')
 
-    def go_to_pose(self, position, quat_xyzw, cartesian=False, label='pose', retries=2):
+    def go_to_pose(self, position, quat_xyzw, cartesian=False, label='pose', retries=2, drop_radius=0.005):
         self.get_logger().info(
             f'Moving to {label}: pos={[round(v, 3) for v in position]} cartesian={cartesian}')
         for attempt in range(1, retries + 2):
@@ -127,6 +132,8 @@ class Orchestrator(Node):
                 quat_xyzw=list(quat_xyzw),
                 frame_id=self.base_link,
                 cartesian=use_cartesian,
+                tolerance_position=drop_radius,
+                tolerance_orientation=(0.05, 0.05, 0.5)
             )
             if self._wait(label if attempt == 1 else f'{label} (attempt {attempt})'):
                 return True
@@ -148,7 +155,7 @@ class Orchestrator(Node):
             return False
         if self.use_tote_joints:
             return self.go_joints(self.above_tote_joints, 'ABOVE_TOTE')
-        return self.go_to_pose(self.tote_pos, self.tote_quat, label='ABOVE_TOTE')
+        return self.go_to_pose(self.tote_pos, self.tote_quat, label='ABOVE_TOTE', drop_radius=0.08)
 
     def motion_test(self):
         self.get_logger().info('=== Motion test: home -> above tote -> home ===')
@@ -204,9 +211,9 @@ class Orchestrator(Node):
         c = item.pose.pose.position
         face_x = c.x - item.size.x / 2.0
         # keep the tool high enough above the shelf board for small items
-        z = max(c.z, (c.z - item.size.z / 2.0) + self.min_height_above_item_base)
-        pregrasp = [face_x - self.pregrasp_distance, c.y, z]
-        grasp = [face_x - self.standoff, c.y, z]
+        z = c.z + self.min_height_above_item_base
+        pregrasp = [face_x - self.pregrasp_distance, c.y, c.z]
+        grasp = [face_x - self.standoff, c.y, c.z]
         retreat = [face_x - self.retreat_distance, c.y, z]
         return pregrasp, grasp, retreat
 
@@ -223,6 +230,7 @@ class Orchestrator(Node):
                                label=f'{name} APPROACH'):
             return False, 'approach failed'
         self.suction_on(name)
+        self.attach_item(name, found[name])        # item now moves with the tool in MoveIt
         if not self.go_to_pose(retreat, self.grasp_quat, cartesian=self.cartesian_approach,
                                label=f'{name} RETREAT'):
             self.suction_off(name)
@@ -299,10 +307,34 @@ class Orchestrator(Node):
             time.sleep(self.suction_settle)
 
     def suction_off(self, name):
+        self.detach_item(name)
         if name in self.detach_pubs:
             self.detach_pubs[name].publish(Empty())
             self.get_logger().info(f'Suction OFF -> {name}')
             time.sleep(self.suction_settle)
+
+    # ---- picked item in the MoveIt planning scene (shows in RViz, used for planning) ----
+    def attach_item(self, name, item):
+        c, s = item.pose.pose.position, item.size
+        shrink = 0.9                                   # avoid starting in contact with the shelf board
+        self.moveit2.add_collision_box(
+            id=name,
+            size=[s.x * shrink, s.y * shrink, s.z * shrink],
+            position=[c.x, c.y, c.z + 0.005],          # lift 5 mm off the board
+            quat_xyzw=[0.0, 0.0, 0.0, 1.0],
+            frame_id=self.base_link,
+        )
+        time.sleep(0.2)
+        self.moveit2.attach_collision_object(
+            id=name,
+            link_name=self.ee_link,                    # tool0
+            touch_links=['tool0', 'wrist_3_link', 'suction_cup', 'suction_tcp', 'camera_link'],
+        )
+
+    def detach_item(self, name):
+        self.moveit2.detach_collision_object(id=name)
+        time.sleep(0.2)
+        self.moveit2.remove_collision_object(id=name)
 
     def release_all(self):
         """Gazebo attaches every item when the robot spawns, so release them all at startup."""

@@ -39,7 +39,7 @@ def augment(img, rng):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--topic', default='/camera/color/image_raw')
-    ap.add_argument('--frames', type=int, default=1, help='frames to capture')
+    ap.add_argument('--frames', type=int, default=10, help='frames to capture')
     ap.add_argument('--variants', type=int, default=10, help='augmented copies per frame')
     ap.add_argument('--interval', type=float, default=3.0, help='seconds between captures')
     ap.add_argument('--out', default='~/wipro_ws/raw_images')

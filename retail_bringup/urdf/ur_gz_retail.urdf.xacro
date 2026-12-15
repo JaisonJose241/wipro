@@ -85,6 +85,6 @@
     name="$(arg name)"
     tf_prefix="$(arg tf_prefix)"
     transmission_hw_interface="$(arg transmission_hw_interface)"
-    initial_positions="${dict(shoulder_pan_joint=-0.0484,shoulder_lift_joint=-3.0788,elbow_joint=2.1496,wrist_1_joint=-2.2475,wrist_2_joint=-1.4848,wrist_3_joint=-0.0186)}"
+    initial_positions="${dict(shoulder_pan_joint=-0.0791,shoulder_lift_joint=-3.1892,elbow_joint=1.7295,wrist_1_joint=-1.4778,wrist_2_joint=-1.6353,wrist_3_joint=1.5551)}"
   />
 </robot>
