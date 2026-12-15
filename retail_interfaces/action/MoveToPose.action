@@ -1,0 +1,10 @@
+# tool0 pose in base_link
+geometry_msgs/Pose pose
+bool cartesian
+float64 tolerance     # position tolerance (m), 0 = default 0.005
+string label
+int32 retries
+---
+bool success
+string message
+---

@@ -28,6 +28,10 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/OrderStatus.msg"
   "msg/DetectedItem.msg"
   "srv/DetectItems.srv"
+  "srv/Suction.srv"
+  "srv/SceneItem.srv"
+  "action/MoveToJoints.action"
+  "action/MoveToPose.action"
   DEPENDENCIES geometry_msgs
 )
 

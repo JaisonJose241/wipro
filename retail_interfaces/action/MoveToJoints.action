@@ -1,0 +1,10 @@
+# named pose from motion_server.yaml (home, above_tote, transport, upper_pregrasp),
+# or the joint values below if named is empty (arm order)
+string named
+float64[] joints
+string label
+int32 retries
+---
+bool success
+string message
+---

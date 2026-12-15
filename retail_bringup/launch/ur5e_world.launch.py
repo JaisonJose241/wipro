@@ -110,8 +110,16 @@ def generate_launch_description():
         parameters=[orchestrator_params, {'use_sim_time': True}],
     )
 
-    # start the orchestrator a little later, once Gazebo and MoveIt are up
-    orchestrator_delayed = TimerAction(period=15.0, actions=[orchestrator])
+    motion_server = Node(
+        package='retail_orchestrator', executable='motion_server',
+        name='motion_server', output='screen',
+        parameters=[os.path.join(get_package_share_directory('retail_orchestrator'),
+                                 'config', 'motion_server.yaml'),
+                    {'use_sim_time': True}],
+    )
+
+    # start motion_server and the orchestrator a little later, once Gazebo and MoveIt are up
+    orchestrator_delayed = TimerAction(period=15.0, actions=[motion_server, orchestrator])
 
     gripper_bridge = Node(
     package='ros_gz_bridge', executable='parameter_bridge',

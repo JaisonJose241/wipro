@@ -1,0 +1,8 @@
+# attach (true) the item as a box to tool0 in the MoveIt planning scene, or detach and remove it
+string item
+bool attach
+geometry_msgs/Point position
+geometry_msgs/Vector3 size
+---
+bool success
+string message

@@ -1,0 +1,5 @@
+string item
+bool on
+---
+bool success
+string message

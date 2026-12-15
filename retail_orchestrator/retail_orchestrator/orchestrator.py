@@ -1,6 +1,8 @@
 """Orchestrator: receives orders on /order and executes pick-and-place.
 
-Part A: motion helpers on top of pymoveit2 (go_home, go_joints, go_to_pose, go_above_tote).
+Part A: motion helpers (go_home, go_joints, go_to_pose, go_above_tote, suction, planning scene)
+        are thin clients of motion_server (actions move_to_joints / move_to_pose,
+        services suction / scene_item).
 Part B: order handling
     /order (Order) -> for each item: detect -> pre-grasp -> approach -> retreat
     -> above tote -> /item_picked ; progress on /order_status (OrderStatus).
@@ -15,15 +17,17 @@ import time
 
 import rclpy
 from rclpy.callback_groups import ReentrantCallbackGroup
+from rclpy.action import ActionClient
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from builtin_interfaces.msg import Duration
-from std_msgs.msg import Empty, String
+from std_msgs.msg import String
+from geometry_msgs.msg import Pose
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
-from pymoveit2 import MoveIt2
+from retail_interfaces.action import MoveToJoints, MoveToPose
 from retail_interfaces.msg import Order, OrderStatus
-from retail_interfaces.srv import DetectItems
+from retail_interfaces.srv import DetectItems, SceneItem, Suction
 
 
 class Orchestrator(Node):
@@ -32,21 +36,7 @@ class Orchestrator(Node):
 
         # ---- parameters (from orchestrator.yaml) ----
         p = self.declare_parameter
-        self.group_name = p('group_name', 'ur_manipulator').value
-        self.base_link = p('base_link', 'base_link').value
-        self.ee_link = p('end_effector_link', 'tool0').value
-        self.joint_names = list(p('joint_names', [
-            'shoulder_pan_joint', 'shoulder_lift_joint', 'elbow_joint',
-            'wrist_1_joint', 'wrist_2_joint', 'wrist_3_joint']).value)
-        self.home_joints = list(p('home_joints', [0.0, -1.57, 1.57, -1.57, -1.57, 0.0]).value)
-        self.tote_pos = list(p('above_tote_position', [0.0, 0.55, 0.60]).value)
-        self.tote_quat = list(p('above_tote_orientation', [1.0, 0.0, 0.0, 0.0]).value)
-        self.use_tote_joints = p('use_tote_joints', False).value
-        self.above_tote_joints = list(p('above_tote_joints', [0.0] * 6).value)
-        self.use_transport_joints = p('use_transport_joints', False).value
-        self.transport_joints = list(p('transport_joints', [0.0] * 6).value)
         self.upper_rack_min_z = p('upper_rack_min_z', 0.56).value
-        self.upper_pregrasp_joints = list(p('upper_pregrasp_joints', [0.0] * 6).value)
         self.grasp_quat = list(p('grasp_orientation', [0.0, 0.7071, 0.0, 0.7071]).value)
         self.pregrasp_distance = p('pregrasp_distance', 0.12).value
         self.standoff = p('standoff', 0.05).value
@@ -55,107 +45,82 @@ class Orchestrator(Node):
         self.cartesian_approach = p('cartesian_approach', True).value
         self.detect_timeout = p('detect_timeout', 5.0).value
         self.run_motion_test = p('run_motion_test', False).value
-        vel = p('velocity_scaling', 0.3).value
-        acc = p('acceleration_scaling', 0.3).value
-        planning_attempts = p('planning_attempts', 10).value
-        planning_time = p('planning_time', 5.0).value
+        self.motion_timeout = p('motion_timeout', 120.0).value   # seconds per motion request
 
         self.cb_group = ReentrantCallbackGroup()
-
-        # ---- MoveIt via pymoveit2 ----
-        self.moveit2 = MoveIt2(
-            node=self,
-            joint_names=self.joint_names,
-            base_link_name=self.base_link,
-            end_effector_name=self.ee_link,
-            group_name=self.group_name,
-            callback_group=self.cb_group,
-        )
-        self.moveit2.max_velocity = vel
-        self.moveit2.max_acceleration = acc
-
-        # more planning effort (attribute names depend on the pymoveit2 version)
-        for attr, val in (('num_planning_attempts', planning_attempts),
-                          ('allowed_planning_time', planning_time)):
-            if hasattr(self.moveit2, attr):
-                setattr(self.moveit2, attr, val)
-                self.get_logger().info(f'{attr} = {val}')
 
         # ---- ROS interfaces ----
         self.create_subscription(Order, 'order', self.on_order, 10, callback_group=self.cb_group)
         self.status_pub = self.create_publisher(OrderStatus, 'order_status', 10)
         self.picked_pub = self.create_publisher(String, 'item_picked', 10)
         self.detect_client = self.create_client(DetectItems, 'detect_items', callback_group=self.cb_group)
+        # motion_server
+        self.joints_client = ActionClient(self, MoveToJoints, 'move_to_joints', callback_group=self.cb_group)
+        self.pose_client = ActionClient(self, MoveToPose, 'move_to_pose', callback_group=self.cb_group)
+        self.suction_client = self.create_client(Suction, 'suction', callback_group=self.cb_group)
+        self.scene_client = self.create_client(SceneItem, 'scene_item', callback_group=self.cb_group)
 
         # ---- order queue, processed by a worker thread ----
         self.orders = queue.Queue()
         self.busy = False
 
-        # ---- simulated suction (Gazebo DetachableJoint via ros_gz_bridge) ----
-        self.item_names = list(p('item_names', ['gift', 'chips', 'soap',
-                                                 'can', 'chocolate']).value)
-        self.suction_settle = p('suction_settle_time', 0.5).value
         self.home_on_start = p('home_on_start', True).value
-        self.attach_pubs = {n: self.create_publisher(Empty, f'/retail/{n}/attach', 10)
-                            for n in self.item_names}
-        self.detach_pubs = {n: self.create_publisher(Empty, f'/retail/{n}/detach', 10)
-                            for n in self.item_names}
 
-        self.get_logger().info(
-            f'Orchestrator ready (group={self.group_name}, ee={self.ee_link}, '
-            f'velocity={vel}, acceleration={acc}). Waiting for orders on /order')
+        self.get_logger().info('Orchestrator ready. Waiting for orders on /order')
 
     # ==================================================================
     # Part A: motion helpers (each returns True on success)
     # ==================================================================
-    def _wait(self, what):
-        ok = self.moveit2.wait_until_executed()
-        ok = ok is not False          # older pymoveit2 versions return None
-        if ok:
-            self.get_logger().info(f'{what}: done')
-        else:
-            self.get_logger().error(f'{what}: FAILED')
-        return ok
+    def _wait_future(self, future, timeout):
+        start = time.time()
+        while not future.done():
+            if time.time() - start > timeout:
+                return None
+            time.sleep(0.02)
+        return future.result()
+
+    def _send(self, client, goal, label):
+        """Send an action goal to motion_server and wait for the result."""
+        if not client.wait_for_server(timeout_sec=10.0):
+            self.get_logger().error(f'{label}: motion_server not available')
+            return False
+        handle = self._wait_future(client.send_goal_async(goal), 10.0)
+        if handle is None or not handle.accepted:
+            self.get_logger().error(f'{label}: goal rejected')
+            return False
+        res = self._wait_future(handle.get_result_async(), self.motion_timeout)
+        if res is None:
+            handle.cancel_goal_async()
+            self.get_logger().error(f'{label}: timed out')
+            return False
+        if not res.result.success:
+            self.get_logger().error(f'{label}: {res.result.message}')
+        return res.result.success
+
+    def _call(self, client, request, label, timeout=10.0):
+        if not client.wait_for_service(timeout_sec=timeout):
+            self.get_logger().error(f'{label}: motion_server not available')
+            return False
+        res = self._wait_future(client.call_async(request), timeout)
+        return res is not None and res.success
 
     def go_home(self):
-        self.get_logger().info('Moving to HOME')
-        self.moveit2.move_to_configuration(self.home_joints)
-        return self._wait('HOME')
+        return self._send(self.joints_client, MoveToJoints.Goal(named='home'), 'HOME')
 
     def go_to_pose(self, position, quat_xyzw, cartesian=False, label='pose', retries=2, drop_radius=0.005):
-        self.get_logger().info(
-            f'Moving to {label}: pos={[round(v, 3) for v in position]} cartesian={cartesian}')
-        for attempt in range(1, retries + 2):
-            use_cartesian = cartesian and attempt == 1     # straight line first, then normal planning
-            self.moveit2.move_to_pose(
-                position=list(position),
-                quat_xyzw=list(quat_xyzw),
-                frame_id=self.base_link,
-                cartesian=use_cartesian,
-                tolerance_position=drop_radius,
-                tolerance_orientation=(0.05, 0.05, 0.5)
-            )
-            if self._wait(label if attempt == 1 else f'{label} (attempt {attempt})'):
-                return True
-            self.get_logger().warn(f'{label}: attempt {attempt} failed, retrying')
-        return False
+        goal = MoveToPose.Goal(cartesian=cartesian, tolerance=drop_radius, label=label, retries=retries)
+        goal.pose = Pose()
+        goal.pose.position.x, goal.pose.position.y, goal.pose.position.z = [float(v) for v in position]
+        (goal.pose.orientation.x, goal.pose.orientation.y,
+         goal.pose.orientation.z, goal.pose.orientation.w) = [float(v) for v in quat_xyzw]
+        return self._send(self.pose_client, goal, label)
 
     def go_joints(self, joints, label, retries=2):
-        """Joint-space goal: fixed final configuration, so the motion is short and repeatable."""
-        self.get_logger().info(f'Moving to {label} (joint goal)')
-        for attempt in range(1, retries + 2):
-            self.moveit2.move_to_configuration(list(joints))
-            if self._wait(label if attempt == 1 else f'{label} (attempt {attempt})'):
-                return True
-            self.get_logger().warn(f'{label}: attempt {attempt} failed, retrying')
-        return False
+        goal = MoveToJoints.Goal(joints=[float(j) for j in joints], label=label, retries=retries)
+        return self._send(self.joints_client, goal, label)
 
     def go_above_tote(self):
-        if self.use_transport_joints and not self.go_joints(self.transport_joints, 'TRANSPORT'):
-            return False
-        if self.use_tote_joints:
-            return self.go_joints(self.above_tote_joints, 'ABOVE_TOTE')
-        return self.go_to_pose(self.tote_pos, self.tote_quat, label='ABOVE_TOTE', drop_radius=0.08)
+        return self._send(self.joints_client, MoveToJoints.Goal(named='above_tote'), 'ABOVE_TOTE')
 
     def motion_test(self):
         self.get_logger().info('=== Motion test: home -> above tote -> home ===')
@@ -279,8 +244,7 @@ class Orchestrator(Node):
 
     def worker(self):
         """Runs in its own thread: release items, go home, optional test, then orders."""
-        time.sleep(2.0)                     # let MoveIt and bridge connections come up
-        self.release_all()
+        time.sleep(2.0)                     # let motion_server come up (it releases the items)
         if self.home_on_start:
             self.get_logger().info('Startup: moving to HOME')
             self.go_home()
@@ -301,48 +265,16 @@ class Orchestrator(Node):
                 self.busy = False
 
     def suction_on(self, name):
-        if name in self.attach_pubs:
-            self.attach_pubs[name].publish(Empty())
-            self.get_logger().info(f'Suction ON  -> {name}')
-            time.sleep(self.suction_settle)
+        self._call(self.suction_client, Suction.Request(item=name, on=True), 'SUCTION ON')
 
     def suction_off(self, name):
-        self.detach_item(name)
-        if name in self.detach_pubs:
-            self.detach_pubs[name].publish(Empty())
-            self.get_logger().info(f'Suction OFF -> {name}')
-            time.sleep(self.suction_settle)
+        self._call(self.suction_client, Suction.Request(item=name, on=False), 'SUCTION OFF')
 
     # ---- picked item in the MoveIt planning scene (shows in RViz, used for planning) ----
     def attach_item(self, name, item):
-        c, s = item.pose.pose.position, item.size
-        shrink = 0.9                                   # avoid starting in contact with the shelf board
-        self.moveit2.add_collision_box(
-            id=name,
-            size=[s.x * shrink, s.y * shrink, s.z * shrink],
-            position=[c.x, c.y, c.z + 0.005],          # lift 5 mm off the board
-            quat_xyzw=[0.0, 0.0, 0.0, 1.0],
-            frame_id=self.base_link,
-        )
-        time.sleep(0.2)
-        self.moveit2.attach_collision_object(
-            id=name,
-            link_name=self.ee_link,                    # tool0
-            touch_links=['tool0', 'wrist_3_link', 'suction_cup', 'suction_tcp', 'camera_link'],
-        )
-
-    def detach_item(self, name):
-        self.moveit2.detach_collision_object(id=name)
-        time.sleep(0.2)
-        self.moveit2.remove_collision_object(id=name)
-
-    def release_all(self):
-        """Gazebo attaches every item when the robot spawns, so release them all at startup."""
-        for _ in range(3):                       # repeat in case the bridge connects late
-            for name in self.item_names:
-                self.detach_pubs[name].publish(Empty())
-            time.sleep(0.5)
-        self.get_logger().info('Startup: all items released')
+        req = SceneItem.Request(item=name, attach=True)
+        req.position, req.size = item.pose.pose.position, item.size
+        self._call(self.scene_client, req, 'ATTACH')
 
 
 def main():
