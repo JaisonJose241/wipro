@@ -26,7 +26,7 @@ ollama pull qwen2.5:1.5b
 ## 2. Create the workspace and clone this repository
 ```bash
 mkdir -p ~/wipro_ws/src
-git clone https://github.com/JaisonJose241/wipro.git ~/wipro_ws/src
+git clone -b backup1 https://github.com/JaisonJose241/wipro.git ~/wipro_ws/src
 cd ~/wipro_ws
 rosdep install --from-paths src --ignore-src -r -y
 pip install --break-system-packages -r src/requirements.txt
